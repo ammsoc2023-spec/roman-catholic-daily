@@ -71,6 +71,7 @@ function section(d){
     if(r.resp) rb+=`<p class="resp"${k('r'+i+'r')}><b>℟.</b> ${esc(r.resp.t)} <span class="small">(${esc(r.resp.ref)})</span></p>`;
     if(r.pre) rb+=`<p class="text"${k('r'+i+'p')}>${esc(r.pre)}</p>`;
     if(r.v&&r.v.length) rb+=`<p class="text"${k('r'+i+'t')}>${verseHtml(r.v)}</p>`;
+    if(r.ant) rb+=`<p class="text"${k('r'+i+'a')}>${esc(r.ant)}</p>`;
     if(r.post) rb+=`<p class="text"${k('r'+i+'q')}>${esc(r.post)}</p>`;
     if(r.alt) rb+=`<p class="small">${esc(r.alt)}</p>`;
     rb+='</div>';
