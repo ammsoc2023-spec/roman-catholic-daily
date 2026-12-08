@@ -74,11 +74,14 @@ function section(d){
     if(r.ant) rb+=`<p class="text"${k('r'+i+'a')}>${esc(r.ant)}</p>`;
     if(r.post) rb+=`<p class="text"${k('r'+i+'q')}>${esc(r.post)}</p>`;
     if(r.alt) rb+=`<p class="small">${esc(r.alt)}</p>`;
+    if(r.com){ let cb=r.com.p.map((p,j)=>`<p class="text com"${k('r'+i+'c'+j)}>${esc(p)}</p>`).join('');
+      cb+=`<h4 class="takeh"><em>What this means for me today</em></h4><p class="text take"${k('r'+i+'y')}><strong>${esc(r.com.take)}</strong></p>`;
+      rb+=det('com','Commentary',cb); }
     rb+='</div>';
   });
   if(d.rnote) rb+=`<p class="note">${esc(d.rnote)}</p>`;
   h+=det('readings',`Readings at Mass <span class="small">(${esc(d.cycle)})</span>`,rb||'<p class="note">No Mass readings are given for this day.</p>');
-  if(d.com){
+  if(d.com&&!d.readings.some(r=>r.com)){
     let cb=d.com.p.map((p,j)=>`<p class="text com"${k('c'+j)}>${esc(p)}</p>`).join('');
     cb+=`<h4 class="takeh"><em>What this means for me today</em></h4><p class="text take"${k('cy')}><strong>${esc(d.com.take)}</strong></p>`;
     h+=det('com','Reflection for young people',cb);
@@ -242,7 +245,7 @@ const TTS=(function(){
     box.querySelectorAll('[data-k]').forEach(el=>{
       const key=el.dataset.k, inRead=!!el.closest('details[data-sec="readings"]'), inCom=!!el.closest('details[data-sec="com"]'), inLife=!!el.closest('details[data-sec="lives"]');
       if(!prayersOpen){
-        if(scope==='read'&&!inRead) return; if(scope==='com'&&!inCom) return; if(scope==='saints'&&!(inLife||/^it/.test(key))) return;
+        if(scope==='read'&&(!inRead||inCom)) return; if(scope==='com'&&!(inCom||/^r\d+h$/.test(key))) return; if(scope==='saints'&&!(inLife||/^it/.test(key))) return;
       }
       const t=say(el.innerText||el.textContent); if(t) out.push({el,t});
     });
