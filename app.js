@@ -352,11 +352,62 @@ function shareCopyOld(s){
     document.body.appendChild(ta); ta.select(); let ok=false; try{ok=document.execCommand('copy')}catch(e){} ta.remove(); ok?res():rej(new Error('copy')) });
 }
 function shareCopy(s){ if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(s).catch(()=>shareCopyOld(s)); return shareCopyOld(s) }
+/* Full readable text of the day page (clone of #day: collapsed sections opened, buttons/share controls/icon source line removed, formatted as plain text). */
+function sharePageText(){
+  const src=$('#day'); if(!src) return '';
+  const c=src.cloneNode(true);
+  c.querySelectorAll('details').forEach(x=>{ x.open=true });
+  c.querySelectorAll('button, svg, .sharetoprow, .sharewrap, script, style, .ic-src, [hidden]').forEach(x=>x.remove());
+  const pre=(el,t)=>el.insertBefore(document.createTextNode(t),el.firstChild);
+  c.querySelectorAll('.vn').forEach(x=>{ x.textContent='('+x.textContent.trim()+') ' });
+  c.querySelectorAll('li').forEach(x=>pre(x,'• '));
+  c.querySelectorAll('summary').forEach(x=>{ x.textContent=x.textContent.replace(/\s+/g,' ').trim() });
+  c.querySelectorAll('.rankline').forEach(x=>{ const t=[...x.querySelectorAll('.chip')].map(y=>y.textContent.replace(/\s+/g,' ').trim()).filter(Boolean).join(' · '); if(t) x.textContent=t });
+  c.querySelectorAll('.refdr').forEach(x=>{ x.textContent='('+x.textContent.trim()+')' });
+  /* Compact layout: mark where a major section starts (Readings block, each reading after the first,
+     Commentary, Notes, Lives and Lessons, the icon caption, the language divider). Inside a section every line
+     follows the previous one with a single newline; sections are separated by one blank line. */
+  const mark=el=>{ el.setAttribute('data-shsec','1') };
+  c.querySelectorAll('.lang-div, figure.dayicon').forEach(mark);
+  c.querySelectorAll('details').forEach(d=>{ if(!d.parentElement.closest('details')) mark(d) });
+  c.querySelectorAll('details').forEach(d=>{ [...d.children].filter(x=>x.classList.contains('reading')).slice(1).forEach(mark) });
+  c.style.cssText='position:absolute;left:-10000px;top:0;width:'+Math.max(320,src.clientWidth)+'px';
+  document.body.appendChild(c);
+  let t=(c.innerText||'').replace(/\u00a0/g,' ');
+  /* locate each marked section's first line in the rendered text, in document order */
+  const cuts=[]; let from=0;
+  c.querySelectorAll('[data-shsec]').forEach(el=>{
+    const first=((el.innerText||'').replace(/\u00a0/g,' ')).split('\n').map(x=>x.trim()).find(Boolean);
+    if(!first) return;
+    const lines=t.split('\n'); let pos=0, at=-1;
+    for(const ln of lines){ if(pos>=from && ln.trim()===first){ at=pos; break } pos+=ln.length+1 }
+    if(at<0) at=t.indexOf(first,from);
+    if(at>=0){ cuts.push(at); from=at+first.length }
+  });
+  c.remove();
+  cuts.sort((a,b)=>a-b);
+  const parts=[]; let prev=0;
+  cuts.forEach(k=>{ if(k>prev){ parts.push(t.slice(prev,k)); prev=k } });
+  parts.push(t.slice(prev));
+  const SEP='━━━━━━━━━━';
+  const clean=x=>x.split('\n').map(y=>y.replace(/[ \t]+$/,'').replace(/^[ \t]+/,'').trim()).filter(Boolean);
+  const out=[];
+  parts.forEach(p=>{
+    let ls=clean(p);
+    if(!ls.length) return;
+    if(/^(Превод на македонски \/ Macedonian translation|الترجمة العربية|النص العربي)$/.test(ls[0])) ls=[SEP,...ls.slice(1)];
+    out.push(ls.join('\n'));
+  });
+  t=out.join('\n\n');
+  t=t.replace(/https?:\/\/\S+/g,'');
+  return t.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+}
 async function doShare(){
   const iso=cur, d=(shareDay&&shareDay.date===iso)?shareDay:null; if(!d) return;
-  const url=shareUrl(iso), text=shareText(d), title='Roman Catholic Daily – '+longDate(iso);
-  if(navigator.share){ try{ await navigator.share({title,text,url}); return }catch(e){ if(e&&e.name==='AbortError') return } }
-  try{ await shareCopy(text+'\n'+url); shareToast('Link copied') }catch(e){ shareToast('Could not copy the link') }
+  const body=sharePageText(); if(!body) return;
+  const text='Roman Catholic Daily\n\n'+body, title='Roman Catholic Daily – '+longDate(iso);
+  if(navigator.share){ try{ await navigator.share({title,text}); return }catch(e){ if(e&&e.name==='AbortError') return } }
+  try{ await shareCopy(text); shareToast('Day copied') }catch(e){ shareToast('Could not copy the day') }
 }
 function mountShare(m,d){
   shareDay=d;
